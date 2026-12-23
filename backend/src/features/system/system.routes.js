@@ -5,7 +5,7 @@ import {
   getReadiness,
   getSlowResponse,
   triggerTestError,
-} from "./system.controller";
+} from "./system.controller.js";
 
 const router = Router();
 

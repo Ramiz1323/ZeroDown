@@ -1,6 +1,6 @@
-import { isDBReady } from "../../config/db";
-import { env } from "../../config/env";
-import { isRedisReady } from "../../config/redis";
+import { isDBReady } from "../../config/db.js";
+import { env } from "../../config/env.js";
+import { isRedisReady } from "../../config/redis.js";
 
 export function getInstanceInfo(_req, res) {
   res.json({
