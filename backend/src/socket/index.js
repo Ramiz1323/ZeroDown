@@ -1,9 +1,9 @@
-import { env } from '../config/env';
-import { getRedisClients } from '../config/redis';
-import { logger } from '../shared/logger/logger';
+import { env } from '../config/env.js';
+import { getRedisClients } from '../config/redis.js';
+import { logger } from '../shared/logger/logger.js';
 
-const { Server } = require('socket.io');
-const { createAdapter } = require('@socket.io/redis-adapter');
+import { Server } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter' ;
 
 let io = null;
 

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { logger } from "../logger/logger";
+import { logger } from "../logger/logger.js";
 
 export function requestIdMiddleware(req, res, next) {
   const incomingId = req.headers["x-request-id"];

@@ -1,4 +1,4 @@
-import { logger } from "../logger/logger";
+import { logger } from "../logger/logger.js";
 
 export function notFoundHandler(req, res, next) {
     res.status(404).json({ 

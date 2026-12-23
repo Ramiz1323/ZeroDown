@@ -1,6 +1,6 @@
 import { createClient } from "redis";
-import { env } from "./env";
-import { logger } from "../shared/logger/logger";
+import { env } from "./env.js";
+import { logger } from "../shared/logger/logger.js";
 
 let redisClient = null;
 let pubClient = null;

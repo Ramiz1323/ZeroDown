@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { logger } from "../shared/logger/logger";
-import { env } from "./env";
+import { logger } from "../shared/logger/logger.js";
+import { env } from "./env.js";
 
 export async function connectDB() {
   if (!env.mongodbUri) {

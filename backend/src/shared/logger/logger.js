@@ -1,4 +1,4 @@
-import { env } from "../../config/env";
+import { env } from "../../config/env.js";
 
 function writeLog(level, message, meta={}) {
     const entry = {
