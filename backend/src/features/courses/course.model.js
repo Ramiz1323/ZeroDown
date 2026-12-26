@@ -20,4 +20,9 @@ const courseSchema = new mongoose.Schema({
         type: String,
         default: "ZeroDown Mentor"
     }
-})
+}, {
+    timestamps: true
+});
+
+export const Course = mongoose.model('Course', courseSchema);
+
