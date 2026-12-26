@@ -1,6 +1,19 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { User } from "./user.model.js";
 import { env } from "../../config/env.js";
+import jwt from "jsonwebtoken"
+
+const cookie_name = "zerodown_token";
+
+function getCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: env.nodeEnv === "production",
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  }
+}
 
 function signToken(user) {
   return jwt.sign(
@@ -39,6 +52,8 @@ export async function register(req, res, next) {
     });
     const token = signToken(user);
 
+    res.cookie(cookie_name, token, getCookieOptions());
+
     return res.status(201).json({
       message: "User created successfully",
       token,
@@ -72,6 +87,8 @@ export async function login(req, res, next) {
 
     const token = signToken(user);
 
+    res.cookie(cookie_name, token, getCookieOptions());
+
     return res.status(200).json({
       message: "Login successful",
       token,
@@ -90,5 +107,13 @@ export async function login(req, res, next) {
 export function getProfile(req, res) {
   return res.status(200).json({
     user: req.user,
+  });
+}
+
+export function logout(req, res) {
+  res.clearCookie(cookie_name, getCookieOptions());
+
+  return res.status(200).json({
+    message: "Logout successful",
   });
 }
