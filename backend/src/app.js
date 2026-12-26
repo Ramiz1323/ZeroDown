@@ -12,6 +12,7 @@ import authRoutes from "./features/auth/auth.routes.js";
 import courseRoutes from "./features/courses/course.routes.js";
 import enrollmentRoutes from "./features/enrollments/enrollments.routes.js";
 // import uploadRoutes from "./features/uploads/upload.routes.js";
+import cookieParser from "cookie-parser";
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp() {
   );
   app.use(express.json({ limit: "1mb" }));
   app.use(requestIdMiddleware);
+  app.use(cookieParser());
 
   app.use("/api", systemRoutes);
   app.use("/api/auth", authRoutes);
