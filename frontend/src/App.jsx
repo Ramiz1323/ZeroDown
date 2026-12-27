@@ -1,9 +1,20 @@
-import React from 'react'
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
+import { AppRouter } from "./app/router.jsx";
+import { fetchCurrentUser } from "./features/auth/auth.slice.js";
 
 const App = () => {
-  return (
-    <div>App</div>
-  )
-}
+  const dispatch = useDispatch();
 
-export default App
+  useEffect(() => {
+    dispatch(fetchCurrentUser());
+  }, [dispatch]);
+
+  return (
+    <main>
+      <AppRouter />
+    </main>
+  );
+};
+
+export default App;
