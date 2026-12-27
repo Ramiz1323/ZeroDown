@@ -24,8 +24,7 @@
 4. `app.use(cors(...))` — Allows frontend apps listed in `env.corsOrigin` (split by commas) to call this backend, with `credentials: true`.
 5. `app.use(express.json({ limit: "1mb" }))` — Parses incoming JSON request bodies up to `1mb`.
 6. `app.use(requestIdMiddleware)` — Gives every request a unique ID and logs how long it took.
-7. `app.use("/api", systemRoutes)` — Connects all system routes under `/api` (e.g., `/api/health`).
-   - *Note:* Routes for `/api/auth`, `/api/courses`, `/api/enrollments`, and `/api/uploads` are currently commented out as placeholders for upcoming work.
+7. The app mounts five route groups: `systemRoutes` at `/api`, then auth, courses, enrollments, and uploads at `/api/auth`, `/api/courses`, `/api/enrollments`, and `/api/uploads`. See the [complete API route diagram and endpoint reference](./08-api-routes.md).
 8. `app.use(notFoundHandler)` — Catches any URL that did not match a route (`404 Not Found`).
 9. `app.use(errorHandler)` — Catches any errors passed via `next(err)`.
 10. `return app;` — Returns the configured app so `server.js` can start listening on it.

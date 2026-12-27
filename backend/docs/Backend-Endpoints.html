@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08 — Backend API Routes | Architecture & Reference</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: {
+              light: '#F8FAFC',
+              dark: '#09090B',
+            },
+            surface: {
+              light: '#FFFFFF',
+              dark: '#111114',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Subtle dot-grid background for the architecture canvas */
+    .canvas-grid {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .canvas-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Smooth transitions for interactive diagram nodes & connectors */
+    .diagram-node {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .diagram-edge {
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+    }
+
+    /* Print styling for clean documentation export */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .canvas-grid { background-image: none !important; border: 1px solid #e2e8f0 !important; }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+  </style>
+</head>
+<body class="bg-canvas-light dark:bg-canvas-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification for Copy actions -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-medium shadow-xl">
+    <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-text">Copied to clipboard</span>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md no-print">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold shadow-sm shadow-indigo-500/30 shrink-0">
+          08
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Backend API Routes</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
+              src/app.js
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 truncate">
+            Express route map · Base prefix <code class="font-mono text-indigo-600 dark:text-indigo-400">/api</code>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="print-btn" type="button" title="Print / Export PDF" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors">
+          <svg class="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+          <span class="hidden sm:inline">Print / PDF</span>
+        </button>
+
+        <button id="theme-toggle" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg class="w-4 h-4 text-slate-600 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Stats & Auth Note Row -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- Quick Summary Cards -->
+      <div class="lg:col-span-5 grid grid-cols-3 gap-3">
+        <div class="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-surface-dark p-3.5 flex flex-col justify-between">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">Endpoints</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-bold tracking-tight" id="stat-total">17</span>
+            <span class="text-[11px] text-slate-400 dark:text-zinc-500">across 5 groups</span>
+          </div>
+        </div>
+        <div class="rounded-xl border border-emerald-200/70 dark:border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-500/5 p-3.5 flex flex-col justify-between">
+          <span class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Public</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400" id="stat-public">9</span>
+            <span class="text-[11px] text-emerald-600/80 dark:text-emerald-400/70">direct</span>
+          </div>
+        </div>
+        <div class="rounded-xl border border-amber-200/70 dark:border-amber-500/20 bg-amber-50/50 dark:bg-amber-500/5 p-3.5 flex flex-col justify-between">
+          <span class="text-[11px] font-medium text-amber-700 dark:text-amber-400 uppercase tracking-wider">Protected</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-bold tracking-tight text-amber-700 dark:text-amber-400" id="stat-protected">8</span>
+            <span class="text-[11px] text-amber-600/80 dark:text-amber-400/70">Bearer JWT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auth Note Callout -->
+      <div class="lg:col-span-7 rounded-xl border border-indigo-200/80 dark:border-indigo-500/25 bg-indigo-50/60 dark:bg-indigo-500/5 p-4 flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <div class="text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-zinc-300">
+          <span class="font-semibold text-slate-900 dark:text-white">Auth guard note:</span>
+          <code class="px-1.5 py-0.5 rounded bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-mono text-[11px]">requireAuth</code>
+          expects a valid bearer JWT in the
+          <code class="px-1.5 py-0.5 rounded bg-white/80 dark:bg-zinc-900 border border-indigo-200/60 dark:border-indigo-500/30 font-mono text-[11px]">Authorization: Bearer &lt;token&gt;</code>
+          header. Registration and login also set the
+          <code class="px-1.5 py-0.5 rounded bg-white/80 dark:bg-zinc-900 border border-indigo-200/60 dark:border-indigo-500/30 font-mono text-[11px]">zerodown_token</code>
+          HTTP-only cookie; the route guard itself reads the bearer header.
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Toolbar -->
+    <section class="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-surface-dark p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Access Filter Pills -->
+        <div class="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800" role="group" aria-label="Filter by access level">
+          <button data-access="all" class="access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-sm">All</button>
+          <button data-access="Public" class="access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white">Public</button>
+          <button data-access="Protected" class="access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white">Protected</button>
+        </div>
+
+        <!-- Method Filter Dropdown -->
+        <select id="method-filter" aria-label="Filter by HTTP method" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+          <option value="all">All Methods</option>
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+
+        <!-- Group Filter Dropdown -->
+        <select id="group-filter" aria-label="Filter by route group" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+          <option value="all">All Route Groups</option>
+          <option value="system">/api (System)</option>
+          <option value="auth">/api/auth (Auth)</option>
+          <option value="courses">/api/courses (Courses)</option>
+          <option value="enrollments">/api/enrollments (Enrollments)</option>
+          <option value="uploads">/api/uploads (Uploads)</option>
+        </select>
+
+        <!-- Clear Active Selection -->
+        <button id="clear-filters" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors">
+          Reset filters
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative w-full lg:w-72">
+        <svg class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/>
+          <path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input id="search-input" type="text" placeholder="Search path, method, or description..." class="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+      </div>
+    </section>
+
+    <!-- Interactive Architecture Flow Diagram -->
+    <section class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-surface-dark overflow-hidden shadow-sm">
+      <!-- Diagram Header & Zoom Controls -->
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h2 class="text-sm font-semibold">Request Flow &amp; Route Map</h2>
+          <span class="hidden sm:inline-block text-[11px] text-slate-500 dark:text-zinc-400">
+            Click any route group node to highlight its path &amp; filter the table below
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3 no-print">
+          <!-- Legend -->
+          <div class="hidden md:flex items-center gap-3 text-[11px] text-slate-500 dark:text-zinc-400 mr-2">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 rounded-full bg-emerald-500"></span>Public</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 rounded-full bg-amber-500"></span>Protected (Auth)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 rounded-full bg-rose-500"></span>Error / 404</span>
+          </div>
+
+          <!-- Zoom Controls -->
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 overflow-hidden">
+            <button id="zoom-out" type="button" title="Zoom out" class="px-2 py-1 text-xs hover:bg-slate-200/60 dark:hover:bg-zinc-800 transition-colors">−</button>
+            <span id="zoom-label" class="px-2 py-1 text-[11px] font-mono text-slate-600 dark:text-zinc-300 border-x border-slate-200 dark:border-zinc-800 min-w-[46px] text-center">100%</span>
+            <button id="zoom-in" type="button" title="Zoom in" class="px-2 py-1 text-xs hover:bg-slate-200/60 dark:hover:bg-zinc-800 transition-colors">+</button>
+            <button id="zoom-reset" type="button" title="Reset zoom" class="px-2 py-1 text-[11px] border-l border-slate-200 dark:border-zinc-800 hover:bg-slate-200/60 dark:hover:bg-zinc-800 transition-colors">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Canvas Area -->
+      <div class="overflow-x-auto canvas-grid p-4 sm:p-6">
+        <div id="diagram-zoom-wrapper" class="origin-top-left transition-transform duration-200 mx-auto" style="width: 1200px;">
+          <!-- Fixed logical coordinate space for zero overlapping lines -->
+          <div id="diagram-stage" class="relative" style="width: 1200px; height: 640px;">
+
+            <!-- SVG Connector Layer -->
+            <svg id="diagram-svg" class="absolute inset-0 pointer-events-none" width="1200" height="640" viewBox="0 0 1200 640">
+              <defs>
+                <!-- Arrowheads -->
+                <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" class="fill-slate-400 dark:fill-zinc-500" />
+                </marker>
+                <marker id="arrow-public" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+                </marker>
+                <marker id="arrow-protected" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                </marker>
+                <marker id="arrow-error" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e" />
+                </marker>
+              </defs>
+
+              <!-- Client -> Middleware -->
+              <path d="M 140 245 L 178 245" class="diagram-edge stroke-slate-400 dark:stroke-zinc-500" stroke-width="2" fill="none" marker-end="url(#arrow-neutral)" />
+
+              <!-- Middleware -> Router -->
+              <path d="M 340 245 L 378 245" class="diagram-edge stroke-slate-400 dark:stroke-zinc-500" stroke-width="2" fill="none" marker-end="url(#arrow-neutral)" />
+
+              <!-- Router -> 5 Route Groups -->
+              <!-- System -->
+              <path data-group="system" d="M 480 245 C 510 245, 505 68, 538 68" class="diagram-edge stroke-slate-400 dark:stroke-zinc-600" stroke-width="1.8" fill="none" marker-end="url(#arrow-neutral)" />
+              <!-- Auth -->
+              <path data-group="auth" d="M 480 245 C 510 245, 505 166, 538 166" class="diagram-edge stroke-slate-400 dark:stroke-zinc-600" stroke-width="1.8" fill="none" marker-end="url(#arrow-neutral)" />
+              <!-- Courses -->
+              <path data-group="courses" d="M 480 245 C 510 245, 505 268, 538 268" class="diagram-edge stroke-slate-400 dark:stroke-zinc-600" stroke-width="1.8" fill="none" marker-end="url(#arrow-neutral)" />
+              <!-- Enrollments -->
+              <path data-group="enrollments" d="M 480 245 C 510 245, 505 370, 538 370" class="diagram-edge stroke-slate-400 dark:stroke-zinc-600" stroke-width="1.8" fill="none" marker-end="url(#arrow-neutral)" />
+              <!-- Uploads -->
+              <path data-group="uploads" d="M 480 245 C 510 245, 505 462, 538 462" class="diagram-edge stroke-slate-400 dark:stroke-zinc-600" stroke-width="1.8" fill="none" marker-end="url(#arrow-neutral)" />
+
+              <!-- Router -> 404 notFoundHandler -->
+              <path data-group="error" d="M 430 282 L 430 562 L 820 562" class="diagram-edge stroke-rose-400/80 dark:stroke-rose-500/60" stroke-width="1.75" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow-error)" />
+              <text x="580" y="553" class="fill-rose-500 dark:fill-rose-400 font-mono text-[10px]">no route match</text>
+
+              <!-- PUBLIC PATHS (Emerald) -> Controller -->
+              <!-- System (Public) -> Handler -->
+              <path data-group="system" data-access="Public" d="M 760 68 C 895 68, 885 162, 928 162" class="diagram-edge" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow-public)" />
+              <!-- Auth (Public register/login) -> Handler -->
+              <path data-group="auth" data-access="Public" d="M 760 148 C 860 148, 875 174, 928 174" class="diagram-edge" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow-public)" />
+              <!-- Courses (Public GET) -> Handler -->
+              <path data-group="courses" data-access="Public" d="M 760 246 C 855 246, 875 186, 928 186" class="diagram-edge" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow-public)" />
+
+              <!-- PROTECTED PATHS (Amber) -> requireAuth -->
+              <!-- Auth (Protected me/logout) -> requireAuth -->
+              <path data-group="auth" data-access="Protected" d="M 760 182 C 792 182, 788 332, 818 332" class="diagram-edge" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow-protected)" />
+              <!-- Courses (Protected writes) -> requireAuth -->
+              <path data-group="courses" data-access="Protected" d="M 760 286 C 792 286, 788 344, 818 344" class="diagram-edge" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow-protected)" />
+              <!-- Enrollments (Protected) -> requireAuth -->
+              <path data-group="enrollments" data-access="Protected" d="M 760 370 C 792 370, 788 356, 818 356" class="diagram-edge" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow-protected)" />
+              <!-- Uploads (Protected) -> requireAuth -->
+              <path data-group="uploads" data-access="Protected" d="M 760 462 C 798 462, 788 370, 818 370" class="diagram-edge" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow-protected)" />
+
+              <!-- requireAuth -> Controller -->
+              <path data-access="Protected" d="M 946 312 L 946 218" class="diagram-edge" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow-protected)" />
+
+              <!-- Controller -> errorHandler (next(err)) -->
+              <path data-group="error" d="M 1010 218 L 1010 434" class="diagram-edge stroke-rose-400/80 dark:stroke-rose-500/60" stroke-width="1.75" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow-error)" />
+              <text x="1017" y="395" class="fill-rose-500 dark:fill-rose-400 font-mono text-[10px]">next(err)</text>
+
+              <!-- Controller -> HTTP Response -->
+              <path d="M 1085 178 L 1110 178 C 1120 178, 1120 265, 1120 265" class="diagram-edge stroke-slate-400 dark:stroke-zinc-500" stroke-width="2" fill="none" />
+              <path d="M 1085 466 L 1110 466 C 1120 466, 1120 355, 1120 355" class="diagram-edge stroke-rose-400/80 dark:stroke-rose-500/60" stroke-width="1.75" fill="none" />
+              <path d="M 950 562 L 1120 562 L 1120 355" class="diagram-edge stroke-rose-400/80 dark:stroke-rose-500/60" stroke-width="1.75" fill="none" />
+              <!-- Final short arrow into Response pill -->
+              <path d="M 1120 265 L 1120 282" class="diagram-edge stroke-slate-400 dark:stroke-zinc-500" stroke-width="2" fill="none" marker-end="url(#arrow-neutral)" />
+              <path d="M 1120 355 L 1120 338" class="diagram-edge stroke-rose-400/80 dark:stroke-rose-500/60" stroke-width="1.75" fill="none" marker-end="url(#arrow-error)" />
+            </svg>
+
+            <!-- HTML NODE LAYER -->
+
+            <!-- 1. Client Node -->
+            <div class="diagram-node absolute rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-3 flex flex-col items-center justify-center text-center" style="left: 20px; top: 210px; width: 120px; height: 70px;">
+              <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center mb-1">
+                <svg class="w-4 h-4 text-slate-600 dark:text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="12" rx="2"/>
+                  <path stroke-linecap="round" d="M8 20h8M12 16v4"/>
+                </svg>
+              </div>
+              <span class="text-xs font-semibold">Client</span>
+            </div>
+
+            <!-- 2. Express App Middleware Node -->
+            <div class="diagram-node absolute rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-950/40 shadow-sm p-3" style="left: 180px; top: 190px; width: 160px; height: 110px;">
+              <div class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 mb-2 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                Express Middleware
+              </div>
+              <div class="flex flex-wrap gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/80 dark:bg-zinc-900 border border-indigo-200/70 dark:border-indigo-500/30">Helmet</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/80 dark:bg-zinc-900 border border-indigo-200/70 dark:border-indigo-500/30">CORS</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/80 dark:bg-zinc-900 border border-indigo-200/70 dark:border-indigo-500/30">JSON body</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/80 dark:bg-zinc-900 border border-indigo-200/70 dark:border-indigo-500/30">request ID</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/80 dark:bg-zinc-900 border border-indigo-200/70 dark:border-indigo-500/30">cookies</span>
+              </div>
+            </div>
+
+            <!-- 3. Route Group Router Node -->
+            <div class="diagram-node absolute rounded-xl border-2 border-slate-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 shadow-sm p-2.5 flex flex-col items-center justify-center text-center" style="left: 380px; top: 208px; width: 100px; height: 74px;">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500">Router</span>
+              <span class="text-xs font-semibold mt-0.5">Route group</span>
+            </div>
+
+            <!-- 4. Five Route Group Nodes (Clickable) -->
+            <!-- Group: /api (System) -->
+            <button type="button" data-group-node="system" class="diagram-node text-left absolute rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-zinc-900 hover:border-emerald-400 dark:hover:border-emerald-400 shadow-sm p-3 focus:outline-none" style="left: 540px; top: 28px; width: 220px; height: 80px;">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white">/api</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">Public</span>
+              </div>
+              <div class="text-[10px] text-slate-500 dark:text-zinc-400 font-mono leading-relaxed">
+                GET /health · /readiness · /instance<br/>
+                GET /slow · /test-error
+              </div>
+            </button>
+
+            <!-- Group: /api/auth -->
+            <button type="button" data-group-node="auth" class="diagram-node text-left absolute rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-400 dark:hover:border-indigo-400 shadow-sm p-3 focus:outline-none" style="left: 540px; top: 126px; width: 220px; height: 80px;">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white">/api/auth</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">Mixed</span>
+              </div>
+              <div class="text-[10px] font-mono leading-relaxed">
+                <span class="text-emerald-600 dark:text-emerald-400">POST /register · /login</span><br/>
+                <span class="text-amber-600 dark:text-amber-400">POST /me · /logout</span>
+              </div>
+            </button>
+
+            <!-- Group: /api/courses -->
+            <button type="button" data-group-node="courses" class="diagram-node text-left absolute rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-indigo-400 dark:hover:border-indigo-400 shadow-sm p-3 focus:outline-none" style="left: 540px; top: 226px; width: 220px; height: 84px;">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white">/api/courses</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">Mixed</span>
+              </div>
+              <div class="text-[10px] font-mono leading-relaxed">
+                <span class="text-emerald-600 dark:text-emerald-400">GET / · /:id</span><br/>
+                <span class="text-amber-600 dark:text-amber-400">POST / · PATCH /:id · DELETE /:id</span>
+              </div>
+            </button>
+
+            <!-- Group: /api/enrollments -->
+            <button type="button" data-group-node="enrollments" class="diagram-node text-left absolute rounded-xl border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-zinc-900 hover:border-amber-400 dark:hover:border-amber-400 shadow-sm p-3 focus:outline-none" style="left: 540px; top: 332px; width: 220px; height: 76px;">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white">/api/enrollments</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Protected</span>
+              </div>
+              <div class="text-[10px] text-amber-600 dark:text-amber-400 font-mono leading-relaxed">
+                POST / · GET /me
+              </div>
+            </button>
+
+            <!-- Group: /api/uploads -->
+            <button type="button" data-group-node="uploads" class="diagram-node text-left absolute rounded-xl border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-zinc-900 hover:border-amber-400 dark:hover:border-amber-400 shadow-sm p-3 focus:outline-none" style="left: 540px; top: 426px; width: 220px; height: 72px;">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white">/api/uploads</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Protected</span>
+              </div>
+              <div class="text-[10px] text-amber-600 dark:text-amber-400 font-mono leading-relaxed">
+                POST / (multipart file, max 5 MB)
+              </div>
+            </button>
+
+            <!-- 5. requireAuth Guard Node -->
+            <div data-node="auth-guard" class="diagram-node absolute rounded-xl border-2 border-amber-400/80 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-950/30 shadow-sm p-3 flex flex-col justify-center" style="left: 820px; top: 312px; width: 165px; height: 76px;">
+              <div class="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold text-xs mb-1">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                requireAuth
+              </div>
+              <div class="text-[10px] font-mono text-amber-800/80 dark:text-amber-300/80 leading-tight">
+                Authorization:<br/>Bearer &lt;token&gt;
+              </div>
+            </div>
+
+            <!-- 6. Feature Controller / Upload Handler -->
+            <div class="diagram-node absolute rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm p-3 flex flex-col items-center justify-center text-center" style="left: 930px; top: 138px; width: 155px; height: 80px;">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-0.5">Handler</span>
+              <span class="text-xs font-semibold leading-snug">Feature controller / upload handler</span>
+            </div>
+
+            <!-- 7. Error Handler -->
+            <div data-node="error-handler" class="diagram-node absolute rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 shadow-sm p-3 flex flex-col items-center justify-center text-center" style="left: 930px; top: 436px; width: 155px; height: 60px;">
+              <span class="text-xs font-semibold text-rose-700 dark:text-rose-400 font-mono">errorHandler</span>
+              <span class="text-[10px] text-rose-600/80 dark:text-rose-300/80">Shared error middleware</span>
+            </div>
+
+            <!-- 8. 404 notFoundHandler -->
+            <div data-node="notfound-handler" class="diagram-node absolute rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 shadow-sm p-3 flex flex-col items-center justify-center text-center" style="left: 820px; top: 534px; width: 130px; height: 56px;">
+              <span class="text-xs font-semibold text-rose-700 dark:text-rose-400 font-mono">404</span>
+              <span class="text-[10px] font-mono text-rose-600/80 dark:text-rose-300/80">notFoundHandler</span>
+            </div>
+
+            <!-- 9. HTTP Response Node -->
+            <div class="diagram-node absolute rounded-full border-2 border-slate-900 dark:border-white bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md flex items-center justify-center text-center px-3" style="left: 1068px; top: 284px; width: 108px; height: 52px;">
+              <span class="text-[11px] font-semibold leading-tight">HTTP<br/>response</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Endpoint Reference Table -->
+    <section id="reference-section" class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-surface-dark overflow-hidden shadow-sm">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold">Endpoint Reference</h2>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+            Showing <span id="visible-count" class="font-semibold text-slate-800 dark:text-zinc-200">17</span> of 17 endpoints
+          </p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">
+              <th class="py-3 px-4 w-24">Method</th>
+              <th class="py-3 px-4">Endpoint</th>
+              <th class="py-3 px-4 w-28">Access</th>
+              <th class="py-3 px-4">Purpose</th>
+              <th class="py-3 px-4 w-16 text-right no-print">Copy</th>
+            </tr>
+          </thead>
+          <tbody id="endpoints-tbody" class="divide-y divide-slate-100 dark:divide-zinc-800/70 text-xs sm:text-[13px]">
+            <!-- Populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-12 text-center">
+        <p class="text-sm font-medium text-slate-600 dark:text-zinc-300">No endpoints match your current filters.</p>
+        <p class="text-xs text-slate-400 dark:text-zinc-500 mt-1">Try clearing the search query or resetting the filters.</p>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="text-center text-[11px] text-slate-400 dark:text-zinc-500 pb-6">
+      Any unmatched method/path reaches <code class="font-mono">notFoundHandler</code> (404). Errors passed to Express's error middleware are handled by <code class="font-mono">errorHandler</code>.
+    </footer>
+
+  </main>
+
+  <script>
+    // Exact Endpoint Dataset (17 endpoints)
+    const ENDPOINTS = [
+      { method: 'GET', path: '/api/instance', access: 'Public', group: 'system', purpose: 'Return instance, port, process ID, uptime, and status.' },
+      { method: 'GET', path: '/api/health', access: 'Public', group: 'system', purpose: 'Liveness check.' },
+      { method: 'GET', path: '/api/readiness', access: 'Public', group: 'system', purpose: 'Check database and configured Redis readiness.' },
+      { method: 'GET', path: '/api/slow?ms=...', access: 'Public', group: 'system', purpose: 'Simulate a delayed response; delay is clamped to 100–30,000 ms.' },
+      { method: 'GET', path: '/api/test-error', access: 'Public', group: 'system', purpose: 'Trigger the test error path.' },
+      { method: 'POST', path: '/api/auth/register', access: 'Public', group: 'auth', purpose: 'Register a user; accepts name, email, and password.' },
+      { method: 'POST', path: '/api/auth/login', access: 'Public', group: 'auth', purpose: 'Log in with email and password.' },
+      { method: 'POST', path: '/api/auth/me', access: 'Protected', group: 'auth', purpose: "Return the authenticated user's token data." },
+      { method: 'POST', path: '/api/auth/logout', access: 'Protected', group: 'auth', purpose: 'Clear the zerodown_token cookie.' },
+      { method: 'GET', path: '/api/courses', access: 'Public', group: 'courses', purpose: 'List courses.' },
+      { method: 'GET', path: '/api/courses/:id', access: 'Public', group: 'courses', purpose: 'Get one course by ID.' },
+      { method: 'POST', path: '/api/courses', access: 'Protected', group: 'courses', purpose: 'Create a course.' },
+      { method: 'PATCH', path: '/api/courses/:id', access: 'Protected', group: 'courses', purpose: 'Update a course.' },
+      { method: 'DELETE', path: '/api/courses/:id', access: 'Protected', group: 'courses', purpose: 'Delete a course.' },
+      { method: 'POST', path: '/api/enrollments', access: 'Protected', group: 'enrollments', purpose: 'Enroll the authenticated user; accepts courseId.' },
+      { method: 'GET', path: '/api/enrollments/me', access: 'Protected', group: 'enrollments', purpose: "List the authenticated user's enrollments." },
+      { method: 'POST', path: '/api/uploads', access: 'Protected', group: 'uploads', purpose: 'Upload one multipart file using field name file (maximum 5 MB).' }
+    ];
+
+    // Badge styles by HTTP method
+    const METHOD_BADGES = {
+      GET: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400 border-sky-200 dark:border-sky-500/30',
+      POST: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30',
+      PATCH: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400 border-amber-200 dark:border-amber-500/30',
+      DELETE: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400 border-rose-200 dark:border-rose-500/30'
+    };
+
+    // Application state
+    const state = {
+      access: 'all',
+      method: 'all',
+      group: 'all',
+      search: '',
+      zoom: 1
+    };
+
+    // DOM references
+    const tbody = document.getElementById('endpoints-tbody');
+    const emptyState = document.getElementById('empty-state');
+    const visibleCountEl = document.getElementById('visible-count');
+    const methodFilter = document.getElementById('method-filter');
+    const groupFilter = document.getElementById('group-filter');
+    const searchInput = document.getElementById('search-input');
+    const clearFiltersBtn = document.getElementById('clear-filters');
+    const accessBtns = document.querySelectorAll('.access-btn');
+    const groupNodes = document.querySelectorAll('[data-group-node]');
+    const zoomWrapper = document.getElementById('diagram-zoom-wrapper');
+    const zoomLabel = document.getElementById('zoom-label');
+
+    // Escape HTML helper
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Toast notification using safe clipboard copy (execCommand fallback for iframe)
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 1800);
+    }
+
+    function copyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${text}`);
+      } catch (err) {
+        showToast('Could not copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // Render endpoint table & update diagram highlights
+    function render() {
+      const query = state.search.trim().toLowerCase();
+
+      const filtered = ENDPOINTS.filter(ep => {
+        if (state.access !== 'all' && ep.access !== state.access) return false;
+        if (state.method !== 'all' && ep.method !== state.method) return false;
+        if (state.group !== 'all' && ep.group !== state.group) return false;
+        if (query) {
+          const hay = `${ep.method} ${ep.path} ${ep.access} ${ep.purpose}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      visibleCountEl.textContent = filtered.length;
+
+      // Toggle Reset Filters button
+      const hasFilter = state.access !== 'all' || state.method !== 'all' || state.group !== 'all' || query !== '';
+      clearFiltersBtn.classList.toggle('hidden', !hasFilter);
+
+      // Render table rows
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = filtered.map(ep => {
+          const methodStyle = METHOD_BADGES[ep.method] || '';
+          const accessStyle = ep.access === 'Public'
+            ? 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+            : 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400';
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-zinc-900/50 transition-colors">
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center justify-center min-w-[58px] px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold border ${methodStyle}">
+                  ${ep.method}
+                </span>
+              </td>
+              <td class="py-3 px-4 font-mono text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white whitespace-nowrap">
+                ${escapeHtml(ep.path)}
+              </td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium ${accessStyle}">
+                  <span class="w-1.5 h-1.5 rounded-full ${ep.access === 'Public' ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                  ${ep.access}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-slate-600 dark:text-zinc-300 leading-relaxed">
+                ${escapeHtml(ep.purpose)}
+              </td>
+              <td class="py-3 px-4 text-right no-print">
+                <button type="button" data-copy="${escapeHtml(ep.path)}" title="Copy path" class="copy-btn inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2"/>
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Bind copy buttons
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', () => copyText(btn.dataset.copy));
+        });
+      }
+
+      // Sync diagram highlighting
+      updateDiagramHighlight();
+    }
+
+    function updateDiagramHighlight() {
+      const activeGroup = state.group;
+      const activeAccess = state.access;
+
+      // Update group nodes
+      groupNodes.forEach(node => {
+        const g = node.dataset.groupNode;
+        const isSelected = activeGroup === g;
+        if (activeGroup === 'all') {
+          node.style.opacity = '1';
+          node.classList.remove('ring-2', 'ring-indigo-500');
+        } else if (isSelected) {
+          node.style.opacity = '1';
+          node.classList.add('ring-2', 'ring-indigo-500');
+        } else {
+          node.style.opacity = '0.32';
+          node.classList.remove('ring-2', 'ring-indigo-500');
+        }
+      });
+
+      // Update requireAuth node opacity when filtering exclusively Public
+      const authGuard = document.querySelector('[data-node="auth-guard"]');
+      if (authGuard) {
+        authGuard.style.opacity = activeAccess === 'Public' ? '0.28' : '1';
+      }
+
+      // Update SVG paths
+      const edges = document.querySelectorAll('#diagram-svg path[data-group], #diagram-svg path[data-access]');
+      edges.forEach(edge => {
+        const g = edge.dataset.group;
+        const a = edge.dataset.access;
+
+        let matchGroup = activeGroup === 'all' || !g || g === activeGroup;
+        let matchAccess = activeAccess === 'all' || !a || a === activeAccess;
+
+        if (matchGroup && matchAccess) {
+          edge.style.opacity = '1';
+        } else {
+          edge.style.opacity = '0.12';
+        }
+      });
+    }
+
+    // Event Listeners: Access filter pills
+    accessBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.access = btn.dataset.access;
+        accessBtns.forEach(b => {
+          const isActive = b.dataset.access === state.access;
+          b.className = isActive
+            ? 'access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-sm'
+            : 'access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white';
+        });
+        render();
+      });
+    });
+
+    // Event Listeners: Dropdowns & Search
+    methodFilter.addEventListener('change', e => {
+      state.method = e.target.value;
+      render();
+    });
+
+    groupFilter.addEventListener('change', e => {
+      state.group = e.target.value;
+      render();
+    });
+
+    searchInput.addEventListener('input', e => {
+      state.search = e.target.value;
+      render();
+    });
+
+    // Clickable Diagram Route Group Nodes
+    groupNodes.forEach(node => {
+      node.addEventListener('click', () => {
+        const clicked = node.dataset.groupNode;
+        state.group = state.group === clicked ? 'all' : clicked;
+        groupFilter.value = state.group;
+        render();
+
+        if (state.group !== 'all') {
+          document.getElementById('reference-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    });
+
+    // Reset all filters
+    clearFiltersBtn.addEventListener('click', () => {
+      state.access = 'all';
+      state.method = 'all';
+      state.group = 'all';
+      state.search = '';
+      methodFilter.value = 'all';
+      groupFilter.value = 'all';
+      searchInput.value = '';
+      accessBtns.forEach(b => {
+        const isActive = b.dataset.access === 'all';
+        b.className = isActive
+          ? 'access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-sm'
+          : 'access-btn px-2.5 py-1 rounded-md text-xs font-medium transition-all text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white';
+      });
+      render();
+    });
+
+    // Zoom Controls
+    function applyZoom() {
+      zoomWrapper.style.transform = `scale(${state.zoom})`;
+      zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      state.zoom = Math.min(1.4, +(state.zoom + 0.1).toFixed(1));
+      applyZoom();
+    });
+
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      state.zoom = Math.max(0.6, +(state.zoom - 0.1).toFixed(1));
+      applyZoom();
+    });
+
+    document.getElementById('zoom-reset').addEventListener('click', () => {
+      state.zoom = 1;
+      applyZoom();
+    });
+
+    // Theme Toggle
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Print / Export PDF
+    document.getElementById('print-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>

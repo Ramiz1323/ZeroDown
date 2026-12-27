@@ -50,3 +50,4 @@ Read these guides in order to understand the whole `backend/src/` codebase:
 | 5 | System & Health Feature (`features/system/`) | [05-features-system.md](./05-features-system.md) |
 | 6 | Shared Logger & Middlewares (`shared/`) | [06-shared.md](./06-shared.md) |
 | 7 | Real-Time WebSockets (`socket/`) | [07-socket.md](./07-socket.md) |
+| 8 | Complete API Route Diagram & Endpoint Reference | [08-api-routes.md](./08-api-routes.md) |
