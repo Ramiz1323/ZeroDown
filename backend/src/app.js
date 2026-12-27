@@ -11,7 +11,7 @@ import systemRoutes from "./features/system/system.routes.js";
 import authRoutes from "./features/auth/auth.routes.js";
 import courseRoutes from "./features/courses/course.routes.js";
 import enrollmentRoutes from "./features/enrollments/enrollments.routes.js";
-// import uploadRoutes from "./features/uploads/upload.routes.js";
+import uploadRoutes from "./features/uploads/upload.routes.js";
 import cookieParser from "cookie-parser";
 
 export function createApp() {
@@ -34,7 +34,7 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/courses", courseRoutes);
   app.use("/api/enrollments", enrollmentRoutes);
-  // app.use("/api/uploads", uploadRoutes);
+  app.use("/api/uploads", uploadRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
