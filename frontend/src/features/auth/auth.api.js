@@ -13,14 +13,9 @@ export const authApi = {
       body: JSON.stringify(payload),
     }),
 
-  logout: (token) =>
+  logout: () =>
     httpRequest("/auth/logout", {
       method: "POST",
-      token,
     }),
-  getMe: (token) =>
-    httpRequest("/auth/me", {
-      method: "POST",
-      token,
-    }),
+  getMe: () => httpRequest("/auth/me"),
 };
