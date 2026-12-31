@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ProgressButton } from "../../../shared/ui/LiquidPrimitives";
 
 const initialForm = {
   title: "",
@@ -47,44 +48,47 @@ export function CourseForm({ onCreate, loading }) {
   }
 
   return (
-    <section>
-      <h3>Create a course</h3>
-      <p>Share a new learning opportunity with your students.</p>
+    <div className="stitch-card rounded-2xl p-6">
+      <h3 className="mb-4 text-base font-semibold tracking-tight text-white">
+        Create a course
+      </h3>
 
-      <form onSubmit={handleSubmit}>
-        <label>
-          Course title
+      <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+        <label className="block space-y-1.5 text-xs font-medium text-slate-400">
+          <span>Course title</span>
           <input
             name="title"
             type="text"
-            placeholder="e.g. Introduction to Web Development"
+            placeholder="Blue-Green Traffic Shifting"
             value={form.title}
             onChange={updateField}
             required
             disabled={loading}
+            className="stitch-input w-full rounded-md px-3 py-2 text-xs placeholder:text-slate-500"
           />
         </label>
 
-        <label>
-          Course level
+        <label className="block space-y-1.5 text-xs font-medium text-slate-400">
+          <span>Course level</span>
           <select
             name="level"
             value={form.level}
             onChange={updateField}
             required
             disabled={loading}
+            className="stitch-input w-full rounded-md px-3 py-2 text-xs"
           >
             <option value="" disabled>
               Choose a level
             </option>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
+            <option value="beginner">beginner</option>
+            <option value="intermediate">intermediate</option>
+            <option value="advanced">advanced</option>
           </select>
         </label>
 
-        <label>
-          Instructor (optional)
+        <label className="block space-y-1.5 text-xs font-medium text-slate-400 sm:col-span-2">
+          <span>Instructor (optional)</span>
           <input
             name="instructor"
             type="text"
@@ -93,30 +97,44 @@ export function CourseForm({ onCreate, loading }) {
             value={form.instructor}
             onChange={updateField}
             disabled={loading}
+            className="stitch-input w-full rounded-md px-3 py-2 text-xs placeholder:text-slate-500"
           />
         </label>
 
-        <label>
-          Description
+        <label className="block space-y-1.5 text-xs font-medium text-slate-400 sm:col-span-2">
+          <span>Description</span>
           <textarea
             name="description"
-            rows="4"
-            placeholder="What will students learn in this course?"
+            rows="3"
+            placeholder="Outline deployment strategies, readiness probes, and live verification steps."
             value={form.description}
             onChange={updateField}
             required
             disabled={loading}
+            className="stitch-input w-full rounded-md px-3 py-2 text-xs placeholder:text-slate-500"
           />
         </label>
 
         {validationError && (
-          <p role="alert">{validationError}</p>
+          <p
+            role="alert"
+            className="rounded-md border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-300 sm:col-span-2"
+          >
+            {validationError}
+          </p>
         )}
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Creating course..." : "Create course"}
-        </button>
+        <div className="flex justify-end sm:col-span-2">
+          <ProgressButton
+            type="submit"
+            loading={loading}
+            loadingText="Creating course..."
+            className="rounded-md bg-white px-4 py-2 text-xs font-semibold text-[#0d1016] hover:bg-slate-200"
+          >
+            Create course
+          </ProgressButton>
+        </div>
       </form>
-    </section>
+    </div>
   );
 }
